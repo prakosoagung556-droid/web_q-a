@@ -143,7 +143,8 @@ export default function SlideViewerTab({
     };
   }, [renderPage]);
 
-  // Keyboard navigation
+  const safeSlide = Math.min(Math.max(1, currentSlide), totalPages);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -156,14 +157,14 @@ export default function SlideViewerTab({
         return;
       }
       if (e.key === "ArrowLeft") {
-        onSlideChange(Math.max(1, currentSlide - 1));
+        onSlideChange(Math.max(1, safeSlide - 1));
       } else if (e.key === "ArrowRight") {
-        onSlideChange(Math.min(totalPages, currentSlide + 1));
+        onSlideChange(Math.min(totalPages, safeSlide + 1));
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentSlide, totalPages, onSlideChange]);
+  }, [safeSlide, totalPages, onSlideChange]);
 
   const toggleFullscreen = async () => {
     if (!viewerContainerRef.current) return;
@@ -180,7 +181,7 @@ export default function SlideViewerTab({
 
   const activeChapter =
     SLIDE_CHAPTERS.find(
-      (ch) => currentSlide >= ch.startSlide && currentSlide <= ch.endSlide
+      (ch) => safeSlide >= ch.startSlide && safeSlide <= ch.endSlide
     ) || SLIDE_CHAPTERS[0];
 
   return (
@@ -198,7 +199,7 @@ export default function SlideViewerTab({
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 text-xs font-semibold text-sky-300">
                 <Layers className="h-3.5 w-3.5" />
-                Slide {currentSlide} dari {totalPages}
+                Slide {safeSlide} dari {totalPages}
               </span>
               <span className="hidden text-xs text-slate-400 sm:inline">
                 • {activeChapter.title}
@@ -285,8 +286,8 @@ export default function SlideViewerTab({
           <div className="mt-3 flex items-center justify-between gap-3 pt-2">
             <button
               type="button"
-              disabled={currentSlide <= 1}
-              onClick={() => onSlideChange(Math.max(1, currentSlide - 1))}
+              disabled={safeSlide <= 1}
+              onClick={() => onSlideChange(Math.max(1, safeSlide - 1))}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-40 sm:text-sm cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -299,7 +300,7 @@ export default function SlideViewerTab({
                 type="number"
                 min={1}
                 max={totalPages}
-                value={currentSlide}
+                value={safeSlide}
                 onChange={(e) => {
                   const val = Number.parseInt(e.target.value, 10);
                   if (!Number.isNaN(val)) {
@@ -312,9 +313,9 @@ export default function SlideViewerTab({
 
             <button
               type="button"
-              disabled={currentSlide >= totalPages}
+              disabled={safeSlide >= totalPages}
               onClick={() =>
-                onSlideChange(Math.min(totalPages, currentSlide + 1))
+                onSlideChange(Math.min(totalPages, safeSlide + 1))
               }
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-sky-500/15 transition hover:from-sky-400 hover:to-indigo-400 disabled:opacity-40 sm:text-sm cursor-pointer disabled:cursor-not-allowed"
             >
@@ -366,8 +367,8 @@ export default function SlideViewerTab({
           <div className="mt-4 space-y-2.5">
             {SLIDE_CHAPTERS.map((chapter) => {
               const isCurrent =
-                currentSlide >= chapter.startSlide &&
-                currentSlide <= chapter.endSlide;
+                safeSlide >= chapter.startSlide &&
+                safeSlide <= chapter.endSlide;
 
               return (
                 <button
