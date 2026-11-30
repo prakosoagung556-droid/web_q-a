@@ -1,0 +1,55 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Koleksi pertanyaan sesi Q&A Kelompok 10
+    match /questions/{questionId} {
+      // Semua peserta presentasi dapat membaca pertanyaan secara real-time
+      allow read: if true;
+
+      // Peserta dapat mengajukan pertanyaan baru dengan validasi field dasar
+      allow create: if request.resource.data.keys().hasAll([
+          'authorName',
+          'authorGroup',
+          'content',
+          'status',
+          'upvotes',
+          'answer',
+          'answeredBy'
+        ])
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.authorGroup is string
+        && request.resource.data.authorGroup.size() > 0
+        && request.resource.data.authorGroup.size() <= 60
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.upvotes == 0;
+
+      // Mengizinkan update untuk upvote atau penambahan jawaban presenter
+      allow update: if (
+        // Update upvote (+1 / -1)
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes'])
+        && request.resource.data.upvotes is int
+        && request.resource.data.upvotes >= 0
+      ) || (
+        // Update jawaban presenter
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'answer',
+          'answeredBy',
+          'status',
+          'answeredAt'
+        ])
+        && request.resource.data.status == 'answered'
+        && request.resource.data.answer is string
+        && request.resource.data.answer.size() > 0
+      );
+
+      // Tidak mengizinkan penghapusan sembarangan dari sisi klien publik
+      allow delete: if false;
+    }
+  }
+}
